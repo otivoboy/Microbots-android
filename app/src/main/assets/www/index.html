@@ -31,6 +31,7 @@
             justify-content: center;
             align-items: center;
             background-color: #111;
+            overflow: hidden;
         }
         canvas {
             touch-action: none;
@@ -38,11 +39,19 @@
             box-shadow: 0 0 20px rgba(0,0,0,0.8);
             background-color: #70c5cf;
         }
-        #gl, #gameCanvas { position: absolute; }
+        #gl, #gameCanvas {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
         #gl { box-shadow: none; }
         #gameCanvas.over3d { background: transparent; }
         .ui-layer {
             position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
             pointer-events: none;
             display: flex;
             flex-direction: column;
@@ -161,6 +170,15 @@
             transform: translateY(2px);
             box-shadow: 0 1px 0 #a04000;
         }
+        .pause-actions {
+            position: absolute;
+            bottom: 12%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: auto;
+            z-index: 15;
+        }
         .pause-icon {
             width: 12px;
             height: 16px;
@@ -192,7 +210,10 @@
                 <span id="pause-icon" class="pause-icon"></span>
             </button>
 
-            <button id="quit-btn" class="btn hidden" onclick="quitGame()" style="position:absolute;bottom:24%;pointer-events:auto">QUIT GAME</button>
+            <div class="pause-actions">
+                <button id="home-btn" class="btn hidden" onclick="homeGame()">HOME</button>
+                <button id="quit-btn" class="btn hidden" onclick="quitGame()">QUIT APP</button>
+            </div>
 
             <!-- Start Screen -->
             <div id="start-screen" class="screen">
@@ -229,7 +250,8 @@
                     <span id="best-score" class="score-val">0</span>
                 </div>
                 <button class="btn" onclick="resetGame()">PLAY AGAIN</button>
-                <button class="btn" onclick="quitGame()">QUIT GAME</button>
+                <button class="btn" onclick="homeGame()">HOME</button>
+                <button class="btn" onclick="quitGame()">QUIT APP</button>
             </div>
         </div>
     </div>
@@ -306,6 +328,7 @@ const eagleAsset = (() => {
         const pauseBtn = document.getElementById('pause-btn');
         const pauseIcon = document.getElementById('pause-icon');
         const quitBtn = document.getElementById('quit-btn');
+        const homeBtn = document.getElementById('home-btn');
         const finalScoreText = document.getElementById('final-score');
         const bestScoreText = document.getElementById('best-score');
 
@@ -394,24 +417,24 @@ const eagleAsset = (() => {
             tone('square', 196, 55, 0.08, 0.35, 0.1);  // falling bonk
         }
 
-        // Responsive Aspect-Ratio Resizing (Edget-to-Edge Adaptive Scaling)
+        // Scale the playfield to cover the viewport while keeping its proportions.
         const baseWidth = 360;
         const baseHeight = 640;
         let scale = 1;
 
         function resizeCanvas() {
             const w = window.innerWidth, h = window.innerHeight;
-            const cssW = Math.min(w, h * baseWidth / baseHeight);
+            const cssW = Math.max(w, h * baseWidth / baseHeight);
             const cssH = cssW * baseHeight / baseWidth;
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             canvas.style.width = cssW + 'px';
             canvas.style.height = cssH + 'px';
             canvas.width = Math.round(cssW * dpr);
             canvas.height = Math.round(cssH * dpr);
-            // Keep buttons and menus aligned with the game area
+            // Keep controls aligned with the visible screen, not the cropped playfield.
             const ui = document.querySelector('.ui-layer');
-            ui.style.width = cssW + 'px';
-            ui.style.height = cssH + 'px';
+            ui.style.width = w + 'px';
+            ui.style.height = h + 'px';
             scale = canvas.width / baseWidth;
             if (view3d) view3d.resize(cssW, cssH);
             ctx.imageSmoothingEnabled = false;
@@ -520,6 +543,7 @@ const eagleAsset = (() => {
             pauseIcon.className = isPaused ? 'play-icon' : 'pause-icon';
             pauseBtn.setAttribute('aria-label', isPaused ? 'Resume' : 'Pause');
             quitBtn.classList.toggle('hidden', !isPaused);
+            homeBtn.classList.toggle('hidden', !isPaused);
         }
 
         function startGame() {
@@ -554,14 +578,19 @@ const eagleAsset = (() => {
             isPaused = false;
             pauseIcon.className = 'pause-icon';
             quitBtn.classList.add('hidden');
+            homeBtn.classList.add('hidden');
         }
 
-        // Back to the main menu (a web page can't close its own tab)
         function quitGame() {
+            window.location.href = 'retroflappybird://quit';
+        }
+
+        function homeGame() {
             resetEntities();
             gameState = 'START';
             gameoverScreen.classList.add('hidden');
             pauseBtn.classList.add('hidden');
+            document.getElementById('garage-screen').classList.add('hidden');
             startScreen.classList.remove('hidden');
         }
 

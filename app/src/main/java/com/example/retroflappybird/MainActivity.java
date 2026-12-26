@@ -135,16 +135,44 @@ public class MainActivity extends Activity {
 
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-        String url = request.getUrl().toString();
+        return handleUrl(request.getUrl());
+      }
+
+      @Override
+      public boolean shouldOverrideUrlLoading(WebView view, String url) {
+        return handleUrl(Uri.parse(url));
+      }
+
+      private boolean handleUrl(Uri uri) {
+        if ("retroflappybird".equalsIgnoreCase(uri.getScheme())
+            && "quit".equalsIgnoreCase(uri.getHost())) {
+          finish();
+          return true;
+        }
+        String url = uri.toString();
         if (url.startsWith("tel:") || url.startsWith("mailto:") || url.startsWith("sms:")) {
-          startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+          startActivity(new Intent(Intent.ACTION_VIEW, uri));
           return true;
         }
         return false;
       }
     });
 
+    enterImmersiveMode();
     webView.loadUrl(APP_ORIGIN + "/index.html");
+  }
+
+  private void enterImmersiveMode() {
+    getWindow().getDecorView().setSystemUiVisibility(
+        android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+            | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+  }
+
+  @Override
+  public void onWindowFocusChanged(boolean hasFocus) {
+    super.onWindowFocusChanged(hasFocus);
+    if (hasFocus) enterImmersiveMode();
   }
 
   @Override
